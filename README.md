@@ -313,13 +313,16 @@ test/           node:test suites
 examples/       demo seed, calibration, transformer demo
 docs/           architecture, security, recovery and research notes
 site/           landing page (static HTML, deployed on Vercel)
+scripts/        release check, model download, robotic-arm frame renderer
 SPEC.md         full specification
 ```
 
 ## Landing page
 
 The website lives in [`site/`](site). It is one static `index.html` with
-self-hosted fonts and no build step. To deploy your own copy on Vercel,
+self-hosted fonts and no build step. The robotic arm in the hero is 49
+pre-rendered frames (`site/arm/`, made with `scripts/render-arm.c`) that the
+page scrubs so the memory key turns to face the cursor. To deploy your own copy on Vercel,
 import this repo, set **Root Directory** to `site` and the framework preset
 to **Other**. Every push to `main` redeploys it.
 

@@ -13,8 +13,7 @@
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preconnect" href="https://d8j0ntlcm91z4.cloudfront.net" crossorigin>
-<link rel="preconnect" href="https://images.higgs.ai" crossorigin>
+<link rel="preload" href="/arm/24.webp" as="image" type="image/webp">
 <style>
 @font-face{font-family:'Inter Tight';font-style:normal;font-weight:400 500;font-display:swap;src:url(/fonts/inter-tight-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:'Inter Tight';font-style:normal;font-weight:400 500;font-display:swap;src:url(/fonts/inter-tight.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -211,7 +210,7 @@ h1 .ln{display:block;overflow:hidden;padding-bottom:.12em;margin-bottom:-.12em}
     <div class="cta"><a class="btn m" href="#start">Get started</a><a class="btn" href="https://github.com/Sadat-Rakib/ferrymind">View source</a></div>
   </div>
 
-  <div class="handwrap" id="handwrap" aria-hidden="true"><canvas id="hand" width="660" height="880"></canvas></div>
+  <div class="handwrap" id="handwrap" role="img" aria-label="A robotic arm holding a green memory key with a glowing amber edge"><canvas id="hand" width="660" height="880"></canvas></div>
 
   <div class="info" data-d=".45">
     <div class="tag"><svg aria-hidden="true"><use href="#ast"/></svg>/Info/</div>
@@ -267,57 +266,22 @@ h1 .ln{display:block;overflow:hidden;padding-bottom:.12em;margin-bottom:-.12em}
 
 <script>
 (()=>{
-const VIDEO="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261201_070502_bacae70d-69f5-465a-a251-724e51cef5d2.mp4", STILL="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261201_070316_b451f241-844e-4014-9990-8d306472fdfd.png&w=900&q=90";
-const cv=document.getElementById('hand'),wrap=document.getElementById('handwrap');
+const N=49,cv=document.getElementById('hand'),wrap=document.getElementById('handwrap');
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-/* ---------- green-key WebGL player with cached frames ---------- */
-const gl=cv.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false});
-const frames=[];let ready=false,draw=()=>{},tex=()=>null;
-if(gl){
-  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
-  const pr=gl.createProgram();
-  gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 p;varying vec2 u;void main(){u=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}'));
-  gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D t;varying vec2 u;void main(){vec4 c=texture2D(t,u);float m=max(c.r,c.b);float d=c.g-m;float a=1.-smoothstep(.10,.38,d);c.g=mix(c.g,min(c.g,m*.96),smoothstep(.05,.16,d));gl_FragColor=vec4(c.rgb*a,a);}'));
-  gl.bindAttribLocation(pr,0,'p');gl.linkProgram(pr);gl.useProgram(pr);
-  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
-  tex=src=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,src);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t};
-  let lastTex=null;
-  draw=t=>{if(!t||t===lastTex)return;lastTex=t;gl.viewport(0,0,cv.width,cv.height);gl.bindTexture(gl.TEXTURE_2D,t);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)};
-  const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{const t=tex(im);if(!ready)draw(t)};im.src=STILL;
-  if(!reduce)cache();
-}else{
-  /* no WebGL: key the green out on the CPU once per frame and draw with 2D canvas */
-  const ctx=cv.getContext('2d');
-  const key=c=>{const x=c.getContext('2d',{willReadFrequently:true}),d=x.getImageData(0,0,c.width,c.height),p=d.data,ss=(a,b,v)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t)};
-    for(let i=0;i<p.length;i+=4){const r=p[i]/255,g=p[i+1]/255,b=p[i+2]/255,m=Math.max(r,b),dd=g-m,a=1-ss(.10,.38,dd),g2=g+(Math.min(g,m*.96)-g)*ss(.05,.16,dd);p[i+1]=g2*255;p[i+3]=a*255}
-    x.putImageData(d,0,0);return c};
-  tex=src=>{const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;c.getContext('2d').drawImage(src,0,0,c.width,c.height);try{return key(c)}catch(e){return null}};
-  let lastTex=null;
-  draw=t=>{if(!t||t===lastTex)return;lastTex=t;ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(t,0,0)};
-  const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{const t=tex(im);if(!ready)draw(t)};im.src=STILL;
-  if(!reduce)cache();
-}
-/* play the clip once, off-screen, and keep frames as textures so the cursor can scrub instantly */
-function cache(){
-  const scratch=document.createElement('canvas');scratch.width=cv.width;scratch.height=cv.height;const sx=scratch.getContext('2d');
-  const v=document.createElement('video');v.crossOrigin='anonymous';v.muted=true;v.playsInline=true;v.preload='auto';v.src=VIDEO;
-  let lastT=-1,done=false;
-  const take=t=>{if(t>lastT+.068&&v.readyState>=2){lastT=t;sx.drawImage(v,0,0,scratch.width,scratch.height);frames.push({t,tex:tex(scratch)})}};
-  const grab=(now,meta)=>{take(meta.mediaTime);if(!done)v.requestVideoFrameCallback(grab)};
-  const poll=()=>{if(done)return;if(!v.paused)take(v.currentTime);setTimeout(poll,12)};
-  v.addEventListener('ended',()=>{done=true;if(frames.length>8){const d=frames[frames.length-1].t;frames.forEach(f=>f.p=f.t/d);ready=true}});
-  if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(grab);
-  v.play().then(poll).catch(()=>{const go=()=>{v.play().then(poll).catch(()=>{});removeEventListener('pointerdown',go)};addEventListener('pointerdown',go)});
-}
-function frameAt(p){let lo=0,hi=frames.length-1;while(lo<hi){const m=(lo+hi)>>1;if(frames[m].p<p)lo=m+1;else hi=m}
-  if(lo>0&&Math.abs(frames[lo-1].p-p)<Math.abs(frames[lo].p-p))lo--;return frames[lo].tex}
+/* ---------- robotic arm: 49 pre-rendered frames, scrubbed by the cursor ---------- */
+const ctx=cv.getContext('2d'),frames=new Array(N);let loaded=0,ready=false,last=-1;
+const src=i=>`/arm/${String(i).padStart(2,'0')}.webp`;
+function draw(i){if(i===last||!frames[i])return;last=i;ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(frames[i],0,0,cv.width,cv.height)}
+function load(i){return new Promise(r=>{const im=new Image();im.decoding='async';im.onload=()=>{frames[i]=im;loaded++;r()};im.onerror=r;im.src=src(i)})}
+const MID=(N-1)>>1;
+load(MID).then(()=>{draw(MID);if(reduce)return;
+  const order=[...Array(N).keys()].filter(i=>i!==MID);
+  (async()=>{for(let k=0;k<order.length;k+=8)await Promise.all(order.slice(k,k+8).map(load));ready=true})()});
+function frameAt(p){return Math.round(Math.min(1,Math.max(0,p))*(N-1))}
 
 /* ---------- pointer-driven 3D ---------- */
-let tx=.5,ty=.5,x=.5,y=.5,turn=.36,lastMove=-1e9,inside=false;
+let tx=.5,ty=.5,x=.5,y=.5,turn=.5,lastMove=-1e9,inside=false;
 addEventListener('pointermove',e=>{tx=e.clientX/innerWidth;ty=e.clientY/innerHeight;lastMove=performance.now();inside=true},{passive:true});
 document.addEventListener('pointerleave',()=>{inside=false});
 const layers=[...document.querySelectorAll('[data-d]')],cards=[...document.querySelectorAll('.card')],node=document.getElementById('node'),panel=document.getElementById('panel');
@@ -331,8 +295,8 @@ function tick(now){
   const k=1-Math.exp(-dt*(idle?2.2:7));
   x+=(gx-x)*k;y+=(gy-y)*k;
   const nx=x-.5,ny=y-.5;
-  /* the hand turns to face the cursor: centre = face-on pose, 36% into the clip */
-  const q=Math.min(1,Math.max(0,.5+nx*1.12)),goal=q<.5?q*.72:.36+(q-.5)*1.28;
+  /* the arm turns the memory key to face the cursor: centre = face-on frame */
+  const goal=Math.min(1,Math.max(0,.5+nx*1.12));
   turn+=(goal-turn)*(1-Math.exp(-dt*9));
   if(ready)draw(frameAt(turn));
   if(!reduce){
